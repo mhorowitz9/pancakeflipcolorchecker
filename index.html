@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pancake Color Flip — Color & Accessibility Workbench</title>
+	
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #0b1120;
+      --border: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #C7C7C7;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --pass: #22c55e;
+      --fail: #ef4444;
+      --warn: #f59e0b;
+
+      /* Dynamic User Preview Tokens */
+      --preview-fg: #white;
+      --preview-bg: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 1rem;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    /* App View Switcher */
+    .app-view-tabs {
+      display: flex;
+      background-color: var(--bg-card);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      gap: 0.25rem;
+    }
+
+    .app-view-tabs button {
+      border: none;
+      background: transparent;
+      padding: 0.4rem 0.85rem;
+      min-height: 32px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .app-view-tabs button.active {
+      background-color: var(--accent);
+      color: #0f172a;
+    }
+
+    /* Buttons */
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background-color: var(--bg-panel);
+      color: var(--text-primary);
+      padding: 0.5rem 0.85rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+      min-height: 36px;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background-color: #263349;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: #7dd3fc;
+    }
+
+    button.active-target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Accessible Toggle Pill */
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+      min-height: 36px;
+    }
+
+    .toggle-pill input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background-color: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 300;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* WORD / MOOD COLOR GENERATOR BAR */
+    .word-generator-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .word-gen-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .word-gen-top input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      min-height: 38px;
+    }
+
+    .word-gen-top input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      color: #f8fafc;
+      opacity: 1;
+    }
+
+    .quick-word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .quick-word-chips span {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-right: 0.15rem;
+    }
+
+    .word-chip {
+      padding: 0.22rem 0.6rem;
+      min-height: 26px;
+      font-size: 0.76rem;
+      border-radius: 999px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .word-chip:hover {
+      color: var(--text-primary);
+      border-color: var(--accent);
+    }
+
+    /* TRUE POP-UP MODAL OVERLAY FOR GENERATED PALETTES */
+    .popup-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 200;
+    }
+
+    .popup-modal-backdrop.open {
+      display: flex;
+      animation: fadeInBackdrop 0.18s ease-out;
+    }
+
+    @keyframes fadeInBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .popup-modal-card {
+      background-color: var(--bg-panel);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 780px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 1.25rem;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      animation: popScaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes popScaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.94) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .popup-tray-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .popup-tray-header strong {
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    .generated-options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .gen-combo-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .gen-combo-preview {
+      border-radius: 6px;
+      padding: 0.75rem 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .gen-combo-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .gen-combo-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .gen-combo-btns button {
+      width: 100%;
+      justify-content: center;
+      padding: 0.4rem 0.6rem;
+      min-height: 32px;
+      font-size: 0.8rem;
+    }
+
+    /* Main Layout Grid */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 860px) {
+      .workbench-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    /* Target Selector & EyeDropper Bar */
+    .target-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .target-card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .target-card.selected {
+      border-color: var(--accent);
+    }
+
+    .target-info {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .swatch-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .target-meta span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .target-meta strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+
+    /* EyeDropper Dedicated Section */
+    .eyedropper-box {
+      background-color: rgba(56, 189, 248, 0.08);
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .eyedropper-text {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .eyedropper-text strong {
+      font-size: 0.9rem;
+      display: block;
+      color: var(--accent);
+    }
+
+    .eyedropper-text small {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .eyedropper-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Fallback Native Color Input when EyeDropper API unavailable */
+    input[type="color"].fallback-picker {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    /* Tabs for HSL vs RGB */
+    .mode-tabs {
+      display: flex;
+      background-color: var(--bg-card);
+      padding: 0.25rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-tabs button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 0.35rem;
+      min-height: 30px;
+    }
+
+    .mode-tabs button.active {
+      background-color: var(--bg-panel);
+      color: var(--accent);
+    }
+
+    /* Redesigned Vision Simulator Box */
+    .vision-simulator-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .vision-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .vision-master-toggle {
+      display: inline-flex;
+      background-color: var(--bg-panel);
+      padding: 0.2rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      gap: 0.2rem;
+    }
+
+    .vision-master-toggle button {
+      border: none;
+      background: transparent;
+      padding: 0.3rem 0.75rem;
+      min-height: 28px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .vision-master-toggle button.active {
+      background-color: var(--accent);
+      color: #0f172a;
+    }
+
+    .vision-type-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex: 1;
+      min-width: 210px;
+      justify-content: flex-end;
+    }
+
+    .vision-type-select-wrap label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .vision-type-select-wrap select {
+      background-color: #white;
+      color: #0B1120;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.82rem;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .vision-type-select-wrap select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .vision-info-card {
+      background-color: rgba(56, 189, 248, 0.06);
+      border-left: 3px solid var(--accent);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0 6px 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .vision-info-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .vision-info-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Sliders */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .slider-label code {
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    /* Hex Direct Input */
+    .hex-input-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .hex-input-row input[type="text"] {
+      flex: 1;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+
+    /* Live Preview Card */
+    .preview-stage {
+      background-color: var(--preview-bg);
+      color: var(--preview-fg);
+      border-radius: 10px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: background-color 0.08s linear, color 0.08s linear, filter 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .preview-badge {
+      align-self: flex-start;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      opacity: 0.9;
+    }
+
+    .preview-stage h2 {
+      font-size: 1.5rem;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .preview-stage p {
+      font-size: 0.95rem;
+      opacity: 0.95;
+    }
+
+    .preview-cta-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 0.25rem;
+    }
+
+    .preview-btn-solid {
+      background-color: var(--preview-fg);
+      color: var(--preview-bg);
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .preview-btn-outline {
+      border: 1.5px solid var(--preview-fg);
+      color: var(--preview-fg);
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    /* Accessible Preview Suggestion Bar */
+    .accessible-preview-bar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .accessible-preview-bar span {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .accessible-preview-actions {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    /* Metrics & WCAG Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .metric-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .metric-card span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .metric-card strong {
+      font-size: 1.25rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 0.25rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .status-pass {
+      background-color: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .status-fail {
+      background-color: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    /* Engineering Diagnostics & Token Output */
+    .math-readout {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .code-block {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #7dd3fc;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .history-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .sampled-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+    }
+
+    /* PANCAKE STUDIO FEATURE STYLES */
+    .pancake-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 860px) {
+      .pancake-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pancake-stage {
+      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #090d16 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pancake-svg-wrap {
+      width: 100%;
+      max-width: 440px;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .pancake-svg-wrap.flipping {
+      transform: scaleY(0.15) rotate(-4deg);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .preset-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .preset-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .preset-dots {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .preset-dots span {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #0f172a;
+      display: inline-block;
+    }
+
+    .preset-dots span + span {
+      margin-left: -6px;
+    }
+
+    .preset-label {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .preset-label strong {
+      font-size: 0.8rem;
+      color: var(--text-primary);
+    }
+
+    .preset-label small {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .topping-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .topping-btn {
+      justify-content: center;
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border);
+      padding: 0.5rem;
+      font-size: 0.82rem;
+    }
+
+    .topping-btn.active {
+      border-color: var(--accent);
+      background-color: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+
+    .pancake-color-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 520px) {
+      .pancake-color-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .color-chip-control {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .color-chip-control span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .color-chip-control input[type="color"] {
+      width: 32px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden SVG Color Blindness Matrix Filters -->
+  <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="cvd-protanopia">
+        <feColorMatrix type="matrix" values="
+          0.567, 0.433, 0,     0, 0
+          0.558, 0.442, 0,     0, 0
+          0,     0.242, 0.758, 0, 0
+          0,     0,     0,     1, 0" />
+      </filter>
+      <filter id="cvd-deuteranopia">
+        <feColorMatrix type="matrix" values="
+          0.625, 0.375, 0,   0, 0
+          0.7,   0.3,   0,   0, 0
+          0,     0.3,   0.7, 0, 0
+          0,     0,     0,   1, 0" />
+      </filter>
+      <filter id="cvd-tritanopia">
+        <feColorMatrix type="matrix" values="
+          0.95, 0.05,  0,     0, 0
+          0,    0.433, 0.567, 0, 0
+          0,    0.475, 0.525, 0, 0
+          0,    0,     0,     1, 0" />
+      </filter>
+      <filter id="cvd-achromatopsia">
+        <feColorMatrix type="matrix" values="
+          0.299, 0.587, 0.114, 0, 0
+          0.299, 0.587, 0.114, 0, 0
+          0.299, 0.587, 0.114, 0, 0
+          0,     0,     0,     1, 0" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="17" rx="9" ry="3.5" fill="#d97706" fill-opacity="0.25"></ellipse>
+            <ellipse cx="12" cy="13" rx="9" ry="3.5" fill="#f59e0b" fill-opacity="0.3"></ellipse>
+            <ellipse cx="12" cy="9" rx="9" ry="3.5" fill="#fbbf24" fill-opacity="0.35"></ellipse>
+            <rect x="10" y="6.5" width="4" height="2.2" rx="0.6" fill="#fef08a" stroke="#f59e0b" stroke-width="1.3"></rect>
+          </svg>
+          Pancake Color Flip
+        </h1>
+        <p>WCAG 2.1 Accessibility Workbench, Color Blindness Simulator & Interactive Pancake Studio</p>
+		<p>By: Miri Horowitz <a href="https://www.linkedin.com/in/miri-horowitz" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: none; font-weight: 500;">
+			Connect on LinkedIn </a> </p>
+		<p>This project combines an Accessibility Workbench (featuring the EyeDropper API, WCAG contrast math, and CSS export) and a color-blindness simulator that previews how your colors appear to color-blind users with a toggleable "Pancake Mode" that maps your chosen palette onto a stacked pancake illustration. This playful toggle shows how contrast ratios translate into clear visual separation, making accessibility testing intuitive and memorable.</p>
+
+      </div>
+      <div class="header-actions">
+        <div class="app-view-tabs" role="tablist" aria-label="Workspace Mode">
+          <button id="viewWorkbenchBtn" class="active" role="tab" aria-selected="true">UI Workbench</button>
+          <button id="viewPancakeBtn" role="tab" aria-selected="false">🥞 Make a Pancake</button>
+        </div>
+        <button id="btnUndo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+        <button id="btnRedo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+        <button id="btnSwap" title="Swap Foreground & Background and self-correct contrast if needed">⇄ Flip Colors</button>
+        <label class="toggle-pill" title="Automatically adjust lightness to stay WCAG AA accessible whenever you flip colors">
+          <input type="checkbox" id="chkAutoCorrectFlip" checked>
+          Auto-Fix on Flip
+        </label>
+        <button id="btnAutoFix" class="primary" title="Make the active view's colors accessible">⚡ Show Accessible</button>
+      </div>
+    </header>
+
+    <!-- TYPE-A-WORD COLOR GENERATOR BAR -->
+    <section class="word-generator-panel" aria-label="Word to Color Generator">
+		  <style>
+        #inputWordPrompt::placeholder {
+          color: #c7c7c7;
+          opacity: 1;
+        }
+      </style>
+      <div class="word-gen-top">
+        <input type="text" id="inputWordPrompt" placeholder="Type any word or theme (e.g. flamingo pink, animals, fox, french fries, sunset)..." aria-label="Type a word or theme to generate colors">
+        <button type="button" id="btnGenerateWordColors" class="primary">✨ Generate & Apply</button>
+      </div>
+
+      <div class="quick-word-chips">
+        <span>Try a word:</span>
+        <button type="button" class="word-chip" data-word="flamingo pink">🦩 flamingo pink</button>
+        <button type="button" class="word-chip" data-word="animals">🐾 animals</button>
+        <button type="button" class="word-chip" data-word="fox">🦊 fox</button>
+        <button type="button" class="word-chip" data-word="frog">🐸 frog</button>
+        <button type="button" class="word-chip" data-word="whale">🐋 whale</button>
+        <button type="button" class="word-chip" data-word="french fries">🍟 french fries</button>
+        <button type="button" class="word-chip" data-word="potato">🥔 potato</button>
+        <button type="button" class="word-chip" data-word="popcorn">🍿 popcorn</button>
+        <button type="button" class="word-chip" data-word="sunset">🌅 sunset</button>
+        <button type="button" class="word-chip" data-word="ocean">🌊 ocean</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: UI ACCESSIBILITY WORKBENCH -->
+    <div id="workbenchView" class="workbench-grid">
+      <!-- LEFT COLUMN: CONTROLS & EYEDROPPER -->
+      <section class="panel" aria-label="Color Controls">
+        <div class="panel-header">
+          <span class="panel-title">1. Active Target & EyeDropper</span>
+          <span id="apiSupportBadge" style="font-size: 0.75rem; color: var(--text-secondary);">Checking API...</span>
+        </div>
+
+        <!-- Target Selection -->
+        <div class="target-bar">
+          <div class="target-card selected" id="selectFg" role="button" tabindex="0" aria-pressed="true">
+            <div class="target-info">
+              <div class="swatch-dot" id="dotFg" style="background: #f8fafc;"></div>
+              <div class="target-meta">
+                <span>Text / Foreground</span>
+                <strong id="labelFgHex">#F8FAFC</strong>
+              </div>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--accent);">Edit</span>
+          </div>
+
+          <div class="target-card" id="selectBg" role="button" tabindex="0" aria-pressed="false">
+            <div class="target-info">
+              <div class="swatch-dot" id="dotBg" style="background: #1d4ed8;"></div>
+              <div class="target-meta">
+                <span>Surface / Background</span>
+                <strong id="labelBgHex">#1D4ED8</strong>
+              </div>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--text-secondary);">Select</span>
+          </div>
+        </div>
+
+        <!-- EyeDropper Integration Box -->
+        <div class="eyedropper-box">
+          <div class="eyedropper-text">
+            <strong>Screen Pixel Sampler (EyeDropper API)</strong>
+            <small id="eyeDropperDesc">Sample any pixel on your display directly into the active target.</small>
+          </div>
+          <div class="eyedropper-controls">
+            <button id="btnEyeDropper" class="primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m2 22 1-1h3l9-9"></path>
+                <path d="M3 21v-3l9-9"></path>
+                <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"></path>
+              </svg>
+              Pick Color
+            </button>
+            <input type="color" id="fallbackColorInput" class="fallback-picker" title="Fallback OS Color Picker" aria-label="Fallback OS Color Picker">
+          </div>
+        </div>
+
+        <!-- Sampled Swatches History -->
+        <div class="history-strip" id="sampledHistoryContainer" style="display: none;">
+          <span style="font-size: 0.75rem; color: var(--text-secondary);">Sampled:</span>
+          <div id="sampledSwatches" style="display: flex; gap: 0.35rem; flex-wrap: wrap;"></div>
+        </div>
+
+        <!-- Color Space Mode Switcher -->
+        <div class="mode-tabs" role="tablist">
+          <button id="tabHsl" class="active" role="tab" aria-selected="true">HSL Space</button>
+          <button id="tabRgb" role="tab" aria-selected="false">RGB Channels</button>
+        </div>
+
+        <!-- HSL Sliders -->
+        <div id="hslControls" class="slider-group">
+          <div class="slider-row">
+            <div class="slider-label">
+              <label for="sliderH">Hue (H)</label>
+              <code id="valH">210°</code>
+            </div>
+            <input type="range" id="sliderH" min="0" max="360" value="210">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <label for="sliderS">Saturation (S)</label>
+              <code id="valS">40%</code>
+            </div>
+            <input type="range" id="sliderS" min="0" max="100" value="40">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <label for="sliderL">Lightness (L)</label>
+              <code id="valL">98%</code>
+            </div>
+            <input type="range" id="sliderL" min="0" max="100" value="98">
+          </div>
+        </div>
+
+        <!-- RGB Sliders -->
+        <div id="rgbControls" class="slider-group" style="display: none;">
+          <div class="slider-row">
+            <div class="slider-label">
+              <label for="sliderR">Red (R)</label>
+              <code id="valR">248</code>
+            </div>
+            <input type="range" id="sliderR" min="0" max="255" value="248">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <label for="sliderG">Green (G)</label>
+              <code id="valG">250</code>
+            </div>
+            <input type="range" id="sliderG" min="0" max="255" value="250">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <label for="sliderB">Blue (B)</label>
+              <code id="valB">252</code>
+            </div>
+            <input type="range" id="sliderB" min="0" max="255" value="252">
+          </div>
+        </div>
+
+        <!-- Direct HEX Input -->
+        <div class="hex-input-row">
+          <input type="text" id="inputHex" maxlength="7" placeholder="#RRGGBB" aria-label="Hex Color Code">
+          <button id="btnCopyHex">Copy HEX</button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE PREVIEW, WCAG ENGINE & TOKENS -->
+      <section class="panel" aria-label="Contrast Analysis & Live UI">
+        <div class="panel-header">
+          <span class="panel-title">2. Live UI Preview & WCAG Engine</span>
+          <span id="liveRegion" aria-live="polite" style="font-size: 0.78rem; color: var(--accent);"></span>
+        </div>
+
+        <!-- Separate Normal Vision vs Color Blind Toggle + Type Selector + Clear Explanation -->
+        <div class="vision-simulator-box" aria-label="Vision Simulator">
+          <div class="vision-top-row">
+            <div class="vision-master-toggle" role="group" aria-label="Vision Mode Toggle">
+              <button type="button" id="btnVisionNormal" class="active">Normal Vision</button>
+              <button type="button" id="btnVisionColorBlind">Color Blind</button>
+            </div>
+
+            <div class="vision-type-select-wrap" id="cvdSelectWrap" style="display: none;">
+              <label for="cvdTypeSelect">Type:</label>
+              <select id="cvdTypeSelect">
+                <option value="protanopia">Protanopia (Red-Blind)</option>
+                <option value="deuteranopia">Deuteranopia (Green-Blind)</option>
+                <option value="tritanopia">Tritanopia (Blue-Blind)</option>
+                <option value="achromatopsia">Achromatopsia (Monochromacy)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="vision-info-card">
+            <div class="vision-info-title">
+              <span id="cvdTitle">Normal Vision (Standard Full-Color)</span>
+              <span id="cvdSimulatedPair" style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.76rem; color: var(--accent);"></span>
+            </div>
+            <div class="vision-info-desc" id="cvdDescription">
+              Shows your colors exactly as they appear with standard three-cone (trichromatic) color vision.
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Component Preview -->
+        <div class="preview-stage" id="previewStage">
+          <span class="preview-badge">DESIGN SYSTEM COMPONENT</span>
+          <h2>Accessible UI Hierarchy</h2>
+          <p>
+            Real-time contrast validation ensures readable typography across displays. Body text requires a minimum <strong>4.5:1</strong> ratio for WCAG AA compliance.
+          </p>
+          <div class="preview-cta-row">
+            <span class="preview-btn-solid">Primary Action</span>
+            <span class="preview-btn-outline">Secondary Outline</span>
+          </div>
+        </div>
+
+        <!-- Quick "Show Accessible" Helper Bar -->
+        <div class="accessible-preview-bar">
+          <span id="accessibleHintText">Check or generate guaranteed readable color combinations:</span>
+          <div class="accessible-preview-actions">
+            <button type="button" id="btnPreviewAccessibleAa" style="padding: 0.3rem 0.65rem; min-height: 30px; font-size: 0.78rem;">⚡ Show Accessible (AA 4.5:1)</button>
+            <button type="button" id="btnPreviewAccessibleAaa" style="padding: 0.3rem 0.65rem; min-height: 30px; font-size: 0.78rem;">✨ High Contrast (AAA 7.0:1)</button>
+          </div>
+        </div>
+
+        <!-- Contrast Ratio & Compliance Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span>Contrast Ratio</span>
+            <strong id="ratioDisplay">8.59 : 1</strong>
+          </div>
+          <div class="metric-card">
+            <span>WCAG AA (Normal)</span>
+            <strong id="aaNormalText">4.5:1</strong>
+            <div id="badgeAaNormal" class="status-pill status-pass">PASS</div>
+          </div>
+          <div class="metric-card">
+            <span>WCAG AAA (Normal)</span>
+            <strong id="aaaNormalText">7.0:1</strong>
+            <div id="badgeAaaNormal" class="status-pill status-pass">PASS</div>
+          </div>
+          <div class="metric-card">
+            <span>WCAG AA (Large)</span>
+            <strong id="aaLargeText">3.0:1</strong>
+            <div id="badgeAaLarge" class="status-pill status-pass">PASS</div>
+          </div>
+        </div>
+
+        <!-- Relative Luminance Math Readout -->
+        <div class="math-readout" id="mathReadout">
+          <div>L_fg (Relative Luminance): 0.9554</div>
+          <div>L_bg (Relative Luminance): 0.0882</div>
+          <div>Formula: (L_max + 0.05) / (L_min + 0.05)</div>
+        </div>
+
+        <!-- Live CSS / Token Output -->
+        <div class="panel-header">
+          <span class="panel-title">3. Generated Design Tokens</span>
+          <button id="btnCopyTokens" style="padding: 0.25rem 0.6rem; min-height: 28px;">Copy CSS</button>
+        </div>
+        <pre class="code-block" id="tokenOutput"></pre>
+      </section>
+    </div>
+
+    <!-- VIEW 2: INTERACTIVE PANCAKE STUDIO -->
+    <div id="pancakeView" class="pancake-grid" style="display: none;">
+      <!-- LEFT: OVAL PANCAKE CANVAS & ACCESSIBILITY SCORE -->
+      <section class="panel" aria-label="Pancake Preview Stage">
+        <div class="panel-header">
+          <span class="panel-title">🥞 Interactive Oval Pancake Studio</span>
+          <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+            <button id="btnFlipPancake" class="primary">🍳 Flip Pancake!</button>
+            <button id="btnSendToWorkbench" title="Apply these pancake colors to the main UI Workbench">Send to Workbench →</button>
+          </div>
+        </div>
+
+        <div class="pancake-stage" id="pancakeStage">
+          <div class="pancake-svg-wrap" id="pancakeSvgWrap">
+            <svg viewBox="0 0 460 280" width="100%" height="auto" role="img" aria-label="Custom Oval Pancake Illustration">
+              <defs>
+                <radialGradient id="plateGrad" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="#f8fafc" />
+                  <stop offset="80%" stop-color="#e2e8f0" />
+                  <stop offset="100%" stop-color="#cbd5e1" />
+                </radialGradient>
+                <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+                  <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.45" />
+                </filter>
+              </defs>
+
+              <!-- Plate (Oval) -->
+              <ellipse cx="230" cy="185" rx="205" ry="74" fill="url(#plateGrad)" filter="url(#softShadow)" />
+              <ellipse cx="230" cy="182" rx="165" ry="54" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.55" />
+
+              <!-- Bottom Stack Pancake Layer (Oval) -->
+              <ellipse id="svgPancakeBottomRim" cx="230" cy="176" rx="146" ry="52" fill="#92400e" />
+              <ellipse id="svgPancakeBottomTop" cx="230" cy="168" rx="146" ry="52" fill="#d97706" />
+
+              <!-- Main Top Oval Pancake -->
+              <ellipse id="svgPancakeRim" cx="230" cy="154" rx="148" ry="54" fill="#78350f" />
+              <ellipse id="svgPancakeBody" cx="230" cy="144" rx="148" ry="54" fill="#f59e0b" />
+              <!-- Golden Toasted Inner Oval Ring -->
+              <ellipse id="svgPancakeToast" cx="230" cy="143" rx="124" ry="42" fill="#ffffff" fill-opacity="0.14" />
+
+              <!-- Syrup / Glaze Layer (Oval Drizzle) -->
+              <path id="svgSyrupLayer" d="M125,134 C145,112 315,112 335,134 C350,150 326,166 306,162 C292,159 294,182 280,182 C266,182 268,162 250,164 C232,166 234,188 218,188 C202,188 204,164 184,163 C166,162 166,178 152,176 C136,174 110,150 125,134 Z" fill="#7c2d12" fill-opacity="0.92" />
+
+              <!-- Toppings Container (Populated Dynamically) -->
+              <g id="svgToppingsGroup"></g>
+
+              <!-- Accessible Badge Label Rendered Right on the Pancake -->
+              <g id="svgPancakeLabelGroup" transform="translate(230, 146)">
+                <rect x="-76" y="-14" width="152" height="26" rx="13" fill="#000000" fill-opacity="0.22" />
+                <text id="svgPancakeBadgeText" x="0" y="3" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#fef3c7">
+                  AA PASS • 5.42:1
+                </text>
+              </g>
+            </svg>
+          </div>
+
+          <div style="font-size: 0.8rem; color: var(--text-secondary); text-align: center;">
+            Flipping swaps your <strong>Oval Batter</strong> and <strong>Syrup</strong> colors and automatically balances contrast so it stays readable!
+          </div>
+        </div>
+
+        <!-- Pancake Accessibility Readout -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span>Pancake Contrast</span>
+            <strong id="pancakeRatioDisplay">5.42 : 1</strong>
+          </div>
+          <div class="metric-card">
+            <span>Readability (AA 4.5:1)</span>
+            <strong id="pancakeStatusTitle">Accessible</strong>
+            <div id="pancakeBadgeAa" class="status-pill status-pass">PASS</div>
+          </div>
+          <div class="metric-card">
+            <span>Accessibility</span>
+            <button id="btnPancakeAutoFix" style="margin-top: 0.25rem; width: 100%; justify-content: center;">⚡ Show Accessible</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: BATTER COLORS, PRESET COMBOS & TOPPINGS -->
+      <section class="panel" aria-label="Pancake Customization Controls">
+        <div class="panel-header">
+          <span class="panel-title">1. Choose Pancake & Drizzle Colors</span>
+          <button id="btnRandomPancake">🎲 Surprise Combo</button>
+        </div>
+
+        <div class="pancake-color-row">
+          <div class="color-chip-control">
+            <div>
+              <span>Oval Batter</span>
+              <div id="hexBatterLabel" style="font-family: monospace; font-size: 0.82rem;">#F59E0B</div>
+            </div>
+            <input type="color" id="pickerBatter" value="#f59e0b" aria-label="Pancake Batter Color">
+          </div>
+          <div class="color-chip-control">
+            <div>
+              <span>Syrup / Drizzle</span>
+              <div id="hexSyrupLabel" style="font-family: monospace; font-size: 0.82rem;">#5C1D0C</div>
+            </div>
+            <input type="color" id="pickerSyrup" value="#5c1d0c" aria-label="Syrup Drizzle Color">
+          </div>
+          <div class="color-chip-control">
+            <div>
+              <span>Label Text</span>
+              <div id="hexLabelText" style="font-family: monospace; font-size: 0.82rem;">#FFFBEB</div>
+            </div>
+            <input type="color" id="pickerPancakeText" value="#fffbeb" aria-label="Pancake Label Text Color">
+          </div>
+        </div>
+
+        <div class="panel-header">
+          <span class="panel-title">2. Accessible Flavor Combinations</span>
+        </div>
+        <div class="preset-grid" id="pancakePresetsGrid"></div>
+
+        <div class="panel-header">
+          <span class="panel-title">3. Pick Your Toppings</span>
+          <button id="btnClearToppings" style="padding: 0.25rem 0.6rem; min-height: 28px;">Clear Toppings</button>
+        </div>
+        <div class="topping-grid" id="toppingsGrid">
+          <button type="button" class="topping-btn active" data-topping="butter">🧈 Melted Butter</button>
+          <button type="button" class="topping-btn active" data-topping="blueberries">🫐 Blueberries</button>
+          <button type="button" class="topping-btn" data-topping="strawberries">🍓 Strawberries</button>
+          <button type="button" class="topping-btn" data-topping="chocochips">🍫 Choco Chips</button>
+          <button type="button" class="topping-btn" data-topping="whipped">🍦 Whipped Cream</button>
+          <button type="button" class="topping-btn" data-topping="bananas">🍌 Banana Slices</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- FLOATING POP-UP MODAL FOR GENERATED WORD COLORS -->
+  <div class="popup-modal-backdrop" id="generatedPopupModal" role="dialog" aria-modal="true" aria-labelledby="popupTrayTitle">
+    <div class="popup-modal-card">
+      <div class="popup-tray-header">
+        <div>
+          <strong id="popupTrayTitle">✨ Color Ideas</strong>
+          <div style="font-size: 0.78rem; color: var(--text-secondary);">Top palette auto-applied to Active Target, UI Hierarchy & Pancake — pick any variation below:</div>
+        </div>
+        <button type="button" id="btnClosePopupTray" style="padding: 0.3rem 0.7rem; min-height: 30px; font-size: 0.8rem;">✓ Done</button>
+      </div>
+      <div class="generated-options-grid" id="generatedOptionsGrid"></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status"></div>
+ <footer style="text-align: center; padding: 20px; margin-top: 40px; font-size: 14px; color: #c7c7c7;">
+      <p>
+        Created, Designed, Built by Miri Horowitz &bull;
+        <a href="https://www.linkedin.com/in/miri-horowitz" target="_blank" rel="noopener noreferrer" style="color: #38BDF9; text-decoration: none; font-weight: 500;">
+          Connect on LinkedIn
+        </a>
+      </p>
+    </footer>
+  <script>
+    /**
+     * PURE COLOR & ACCESSIBILITY MATH ENGINE
+     * Zero external dependencies. Implements WCAG 2.1 sRGB linearization
+     * and O(log n) binary search contrast remediation.
+     */
+    const ColorEngine = {
+      clamp(val, min, max) {
+        return Math.min(Math.max(val, min), max);
+      },
+
+      rgbToHex({ r, g, b }) {
+        const toHex = (c) => Math.round(this.clamp(c, 0, 255)).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+      },
+
+      hexToRgb(hex) {
+        const clean = hex.replace(/^#/, '').trim();
+        if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return null;
+        return {
+          r: parseInt(clean.slice(0, 2), 16),
+          g: parseInt(clean.slice(2, 4), 16),
+          b: parseInt(clean.slice(4, 6), 16)
+        };
+      },
+
+      rgbToHsl({ r, g, b }) {
+        const rn = r / 255;
+        const gn = g / 255;
+        const bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        let h = 0;
+        let s = 0;
+        const l = (max + min) / 2;
+
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
+            case gn: h = (bn - rn) / d + 2; break;
+            case bn: h = (rn - gn) / d + 4; break;
+          }
+          h /= 6;
+        }
+        return {
+          h: Math.round(h * 360),
+          s: Math.round(s * 100),
+          l: Math.round(l * 100)
+        };
+      },
+
+      hslToRgb({ h, s, l }) {
+        const hn = ((h % 360) + 360) % 360 / 360;
+        const sn = this.clamp(s, 0, 100) / 100;
+        const ln = this.clamp(l, 0, 100) / 100;
+
+        if (sn === 0) {
+          const val = Math.round(ln * 255);
+          return { r: val, g: val, b: val };
+        }
+
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+
+        const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+        const p = 2 * ln - q;
+
+        return {
+          r: Math.round(hue2rgb(p, q, hn + 1 / 3) * 255),
+          g: Math.round(hue2rgb(p, q, hn) * 255),
+          b: Math.round(hue2rgb(p, q, hn - 1 / 3) * 255)
+        };
+      },
+
+      // WCAG 2.1 sRGB Relative Luminance
+      getLuminance({ r, g, b }) {
+        const linearize = (channel) => {
+          const sRGB = channel / 255;
+          return sRGB <= 0.03928
+            ? sRGB / 12.92
+            : Math.pow((sRGB + 0.055) / 1.055, 2.4);
+        };
+        const R = linearize(r);
+        const G = linearize(g);
+        const B = linearize(b);
+        return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+      },
+
+      getContrastRatio(rgb1, rgb2) {
+        const lum1 = this.getLuminance(rgb1);
+        const lum2 = this.getLuminance(rgb2);
+        const brightest = Math.max(lum1, lum2);
+        const darkest = Math.min(lum1, lum2);
+        return (brightest + 0.05) / (darkest + 0.05);
+      },
+
+      // Color Blindness Simulation Profiles (Plain-English explanations)
+      cvdMatrices: {
+        none: {
+          title: 'Normal Vision (Standard Full-Color)',
+          label: 'Shows your colors exactly as they appear with standard three-cone (trichromatic) color vision.',
+          m: [1, 0, 0, 0, 1, 0, 0, 0, 1]
+        },
+        protanopia: {
+          title: 'Protanopia — Red-Blind',
+          label: 'The eye lacks red-sensing cones. Reds appear dark or brownish-gray, and reds, oranges, and greens can blend together.',
+          m: [0.567, 0.433, 0, 0.558, 0.442, 0, 0, 0.242, 0.758]
+        },
+        deuteranopia: {
+          title: 'Deuteranopia — Green-Blind',
+          label: 'The eye lacks green-sensing cones. Greens and reds look similar (often muted yellow-brown), making red/green status colors hard to tell apart.',
+          m: [0.625, 0.375, 0, 0.7, 0.3, 0, 0, 0.3, 0.7]
+        },
+        tritanopia: {
+          title: 'Tritanopia — Blue-Blind',
+          label: 'The eye lacks blue-sensing cones. Blues look greenish, and yellows can look pale pink or light gray.',
+          m: [0.95, 0.05, 0, 0, 0.433, 0.567, 0, 0.475, 0.525]
+        },
+        achromatopsia: {
+          title: 'Achromatopsia — Complete Monochromacy',
+          label: 'No color perception at all; everything is seen strictly in shades of gray based on brightness contrast alone.',
+          m: [0.299, 0.587, 0.114, 0.299, 0.587, 0.114, 0.299, 0.587, 0.114]
+        }
+      },
+
+      simulateCvd({ r, g, b }, type) {
+        const entry = this.cvdMatrices[type] || this.cvdMatrices.none;
+        const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = entry.m;
+        return {
+          r: Math.round(this.clamp(r * m0 + g * m1 + b * m2, 0, 255)),
+          g: Math.round(this.clamp(r * m3 + g * m4 + b * m5, 0, 255)),
+          b: Math.round(this.clamp(r * m6 + g * m7 + b * m8, 0, 255))
+        };
+      },
+
+      /**
+       * Binary Search Auto-Remediation:
+       * Adjusts lightness of `targetRgb` against `fixedRgb` to reach `minRatio`
+       * in O(log n) iterations while preserving Hue and Saturation.
+       */
+      findAccessibleShade(targetRgb, fixedRgb, minRatio = 4.5) {
+        if (this.getContrastRatio(targetRgb, fixedRgb) >= minRatio) {
+          return targetRgb;
+        }
+        const hsl = this.rgbToHsl(targetRgb);
+        const fixedLum = this.getLuminance(fixedRgb);
+        const goLighter = fixedLum < 0.5;
+
+        let low = goLighter ? hsl.l : 0;
+        let high = goLighter ? 100 : hsl.l;
+        let bestRgb = goLighter ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 };
+
+        for (let i = 0; i < 16; i++) {
+          const mid = (low + high) / 2;
+          const candidateRgb = this.hslToRgb({ h: hsl.h, s: hsl.s, l: mid });
+          const ratio = this.getContrastRatio(candidateRgb, fixedRgb);
+
+          if (ratio >= minRatio) {
+            bestRgb = candidateRgb;
+            if (goLighter) {
+              high = mid;
+            } else {
+              low = mid;
+            }
+          } else {
+            if (goLighter) {
+              low = mid;
+            } else {
+              high = mid;
+            }
+          }
+        }
+        return bestRgb;
+      }
+    };
+
+    /**
+     * WORD-TO-COLOR SEMANTIC & PROCEDURAL GENERATOR
+     */
+    const WordColorGenerator = {
+      presets: {
+        animals: [
+          { label: '🦊 Woodland Fox', fg: '#FFFBEB', bg: '#9A3412' },
+          { label: '🐸 Rainforest Frog', fg: '#052E16', bg: '#86EFAC' },
+          { label: '🐋 Deep Blue Whale', fg: '#E0F2FE', bg: '#0C4A6E' }
+        ],
+        animal: [
+          { label: '🦊 Woodland Fox', fg: '#FFFBEB', bg: '#9A3412' },
+          { label: '🐸 Rainforest Frog', fg: '#052E16', bg: '#86EFAC' },
+          { label: '🐋 Deep Blue Whale', fg: '#E0F2FE', bg: '#0C4A6E' }
+        ],
+        fox: [
+          { label: '🦊 Red Fox Coat', fg: '#FFFBEB', bg: '#9A3412' },
+          { label: '🍂 Autumn Den', fg: '#431407', bg: '#FDBA74' },
+          { label: '❄️ Arctic Fox', fg: '#0F172A', bg: '#F1F5F9' }
+        ],
+        frog: [
+          { label: '🐸 Tree Frog', fg: '#052E16', bg: '#86EFAC' },
+          { label: '🪷 Lily Pad Pond', fg: '#ECFDF5', bg: '#065F46' },
+          { label: '🦎 Emerald Moss', fg: '#FEF9C3', bg: '#14532D' }
+        ],
+        flamingo: [
+          { label: '🦩 Flamingo Pink', fg: '#500724', bg: '#FBCFE8' },
+          { label: '🌴 Sunset Lagoon', fg: '#FFF1F2', bg: '#9D174D' },
+          { label: '🐚 Coral Feather', fg: '#881337', bg: '#FFE4E6' }
+        ],
+        'flamingo pink': [
+          { label: '🦩 Flamingo Pink', fg: '#500724', bg: '#FBCFE8' },
+          { label: '🌴 Tropical Berry', fg: '#FFF1F2', bg: '#9D174D' },
+          { label: '🐚 Soft Coral', fg: '#881337', bg: '#FFE4E6' }
+        ],
+        whale: [
+          { label: '🐋 Deep Ocean Blue', fg: '#E0F2FE', bg: '#0C4A6E' },
+          { label: '🌊 Arctic Surge', fg: '#082F49', bg: '#BAE6FD' },
+          { label: '🐳 Midnight Whale', fg: '#F0F9FF', bg: '#1E3A8A' }
+        ],
+        bee: [
+          { label: '🐝 Bumblebee', fg: '#18181B', bg: '#FACC15' },
+          { label: '🍯 Honeycomb Gold', fg: '#FEF08A', bg: '#27272A' },
+          { label: '🌻 Pollen Glow', fg: '#422006', bg: '#FEF08A' }
+        ],
+        tiger: [
+          { label: '🐯 Bengal Stripes', fg: '#18181B', bg: '#FB923C' },
+          { label: '🐅 Jungle Amber', fg: '#FFF7ED', bg: '#9A3412' },
+          { label: '🐾 Savanna Flame', fg: '#431407', bg: '#FED7AA' }
+        ],
+        panda: [
+          { label: '🐼 Bamboo Contrast', fg: '#F8FAFC', bg: '#0F172A' },
+          { label: '🎋 Giant Panda', fg: '#09090B', bg: '#F4F4F5' },
+          { label: '🌿 Misty Forest', fg: '#ECFDF5', bg: '#14532D' }
+        ],
+        peacock: [
+          { label: '🦚 Royal Plume', fg: '#ECFDF5', bg: '#115E59' },
+          { label: '💎 Sapphire Feather', fg: '#E0E7FF', bg: '#1E3A8A' },
+          { label: '✨ Emerald Crest', fg: '#042F2E', bg: '#5EEAD4' }
+        ],
+        'french fries': [
+          { label: '🍟 Golden Fries', fg: '#451A03', bg: '#FACC15' },
+          { label: '🍅 Fries & Ketchup', fg: '#FEF08A', bg: '#991B1B' },
+          { label: '🧂 Crispy Russet', fg: '#FFFBEB', bg: '#78350F' }
+        ],
+        fries: [
+          { label: '🍟 Golden Fries', fg: '#451A03', bg: '#FACC15' },
+          { label: '🍅 Fries & Ketchup', fg: '#FEF08A', bg: '#991B1B' },
+          { label: '🧂 Crispy Russet', fg: '#FFFBEB', bg: '#78350F' }
+        ],
+        potato: [
+          { label: '🥔 Yukon Gold', fg: '#422006', bg: '#FDE047' },
+          { label: '🍠 Roasted Russet', fg: '#FEF3C7', bg: '#5C3A21' },
+          { label: '🧈 Mashed & Butter', fg: '#451A03', bg: '#FEF9C3' }
+        ],
+        popcorn: [
+          { label: '🍿 Movie Butter', fg: '#422006', bg: '#FEF08A' },
+          { label: '🎬 Cinema Striped', fg: '#FEF9C3', bg: '#991B1B' },
+          { label: '🍯 Caramel Corn', fg: '#FFFBEB', bg: '#92400E' }
+        ],
+        sunset: [
+          { label: '🌅 Golden Horizon', fg: '#FFFBEB', bg: '#9A3412' },
+          { label: '🌆 Twilight Rose', fg: '#FDF2F8', bg: '#831843' },
+          { label: '🍑 Warm Apricot', fg: '#431407', bg: '#FED7AA' }
+        ],
+        ocean: [
+          { label: '🌊 Deep Trench', fg: '#E0F2FE', bg: '#0C4A6E' },
+          { label: '🐚 Seafoam Reef', fg: '#042F2E', bg: '#99F6E4' },
+          { label: '🐬 Cobalt Wave', fg: '#F8FAFC', bg: '#1D4ED8' }
+        ],
+        forest: [
+          { label: '🌲 Pine Canopy', fg: '#ECFDF5', bg: '#064E3B' },
+          { label: '🪵 Moss & Bark', fg: '#FEF3C7', bg: '#3F2E21' },
+          { label: '🌿 Fresh Fern', fg: '#052E16', bg: '#BBF7D0' }
+        ],
+        strawberry: [
+          { label: '🍓 Berry Glaze', fg: '#FFF1F2', bg: '#9F1239' },
+          { label: '🍰 Cream Shortcake', fg: '#881337', bg: '#FFE4E6' },
+          { label: '🍒 Sweet Jam', fg: '#FEF2F2', bg: '#7F1D1D' }
+        ],
+        lavender: [
+          { label: '💜 Royal Violet', fg: '#FAF5FF', bg: '#581C87' },
+          { label: '🪻 Soft Lilac', fg: '#3B0764', bg: '#F3E8FF' },
+          { label: '🔮 Dusk Orchid', fg: '#F5F3FF', bg: '#4C1D95' }
+        ],
+        honey: [
+          { label: '🍯 Amber Comb', fg: '#451A03', bg: '#FDE68A' },
+          { label: '🥞 Toasted Syrup', fg: '#FFFBEB', bg: '#78350F' },
+          { label: '🐝 Golden Nectar', fg: '#422006', bg: '#FEF08A' }
+        ],
+        midnight: [
+          { label: '🌙 Starlight Sky', fg: '#E0E7FF', bg: '#1E1B4B' },
+          { label: '🌌 Moonbeam Slate', fg: '#F8FAFC', bg: '#0F172A' },
+          { label: '✨ Neon Indigo', fg: '#EEF2FF', bg: '#312E81' }
+        ]
+      },
+
+      keywordHueMap: [
+        { words: ['pink', 'strawberry', 'bubblegum', 'flamingo', 'blossom', 'candy', 'magenta', 'sakura', 'donut', 'cupcake', 'pig', 'axolotl', 'unicorn'], hue: 334 },
+        { words: ['fire', 'lava', 'red', 'cherry', 'apple', 'rose', 'ruby', 'crimson', 'chili', 'ketchup', 'tomato', 'pizza', 'watermelon', 'ladybug', 'crab', 'lobster', 'cardinal'], hue: 4 },
+        { words: ['sunset', 'orange', 'autumn', 'fall', 'peach', 'pumpkin', 'coral', 'amber', 'warm', 'carrot', 'tangerine', 'mango', 'fox', 'tiger', 'clownfish', 'goldfish', 'squirrel', 'cheetah'], hue: 24 },
+        { words: ['sun', 'gold', 'yellow', 'lemon', 'banana', 'honey', 'butter', 'summer', 'bright', 'french fries', 'fries', 'potato', 'popcorn', 'corn', 'cheese', 'cheddar', 'pineapple', 'mustard', 'bee', 'lion', 'giraffe', 'duck', 'chick', 'canary'], hue: 46 },
+        { words: ['forest', 'green', 'mint', 'matcha', 'leaf', 'lime', 'spring', 'emerald', 'nature', 'grass', 'avocado', 'kiwi', 'broccoli', 'cactus', 'jungle', 'frog', 'turtle', 'crocodile', 'alligator', 'snake', 'iguana', 'chameleon', 'parrot', 'gecko'], hue: 142 },
+        { words: ['ocean', 'sea', 'aqua', 'teal', 'cyan', 'turquoise', 'water', 'river', 'ice', 'frost', 'pool', 'lagoon', 'peacock', 'kingfisher'], hue: 192 },
+        { words: ['sky', 'blue', 'blueberry', 'cobalt', 'navy', 'winter', 'rain', 'midnight', 'space', 'denim', 'dolphin', 'whale', 'shark', 'penguin', 'bluejay', 'jellyfish', 'octopus'], hue: 222 },
+        { words: ['purple', 'grape', 'ube', 'violet', 'lavender', 'plum', 'lilac', 'galaxy', 'magic', 'eggplant', 'amethyst', 'butterfly'], hue: 274 },
+        { words: ['coffee', 'chocolate', 'cocoa', 'wood', 'earth', 'mocha', 'caramel', 'pancake', 'syrup', 'brown', 'cookie', 'bread', 'toast', 'burger', 'waffle', 'bear', 'dog', 'puppy', 'wolf', 'deer', 'owl', 'horse', 'monkey', 'koala', 'kangaroo', 'otter', 'hedgehog', 'moose', 'animals', 'animal'], hue: 28 }
+      ],
+
+      hashString(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+          hash = (hash << 5) - hash + str.charCodeAt(i);
+          hash |= 0;
+        }
+        return Math.abs(hash);
+      },
+
+      generateForWord(rawWord) {
+        const clean = rawWord.trim();
+        const lower = clean.toLowerCase().replace(/\s+/g, ' ');
+        const compact = lower.replace(/\s+/g, '');
+
+        if (this.presets[lower]) {
+          return this.presets[lower];
+        }
+        for (const [key, list] of Object.entries(this.presets)) {
+          if (key.replace(/\s+/g, '') === compact) {
+            return list;
+          }
+        }
+
+        let baseHue = null;
+        for (const entry of this.keywordHueMap) {
+          if (entry.words.some((w) => lower.includes(w) || compact.includes(w.replace(/\s+/g, '')))) {
+            baseHue = entry.hue;
+            break;
+          }
+        }
+        if (baseHue === null) {
+          baseHue = this.hashString(lower) % 360;
+        }
+
+        const titleWord = clean.charAt(0).toUpperCase() + clean.slice(1);
+
+        const lightBgRgb = ColorEngine.hslToRgb({ h: baseHue, s: 78, l: 88 });
+        const darkFgRgb = ColorEngine.findAccessibleShade(
+          ColorEngine.hslToRgb({ h: baseHue, s: 82, l: 20 }),
+          lightBgRgb,
+          4.5
+        );
+
+        const darkBgRgb = ColorEngine.hslToRgb({ h: baseHue, s: 72, l: 24 });
+        const lightFgRgb = ColorEngine.findAccessibleShade(
+          ColorEngine.hslToRgb({ h: baseHue, s: 45, l: 95 }),
+          darkBgRgb,
+          4.5
+        );
+
+        const compHue = (baseHue + 150) % 360;
+        const compBgRgb = ColorEngine.hslToRgb({ h: compHue, s: 64, l: 24 });
+        const compFgRgb = ColorEngine.findAccessibleShade(
+          ColorEngine.hslToRgb({ h: baseHue, s: 80, l: 88 }),
+          compBgRgb,
+          4.5
+        );
+
+        return [
+          {
+            label: `☀️ ${titleWord} Light`,
+            fg: ColorEngine.rgbToHex(darkFgRgb),
+            bg: ColorEngine.rgbToHex(lightBgRgb)
+          },
+          {
+            label: `🌑 ${titleWord} Deep`,
+            fg: ColorEngine.rgbToHex(lightFgRgb),
+            bg: ColorEngine.rgbToHex(darkBgRgb)
+          },
+          {
+            label: `🎨 ${titleWord} Contrast`,
+            fg: ColorEngine.rgbToHex(compFgRgb),
+            bg: ColorEngine.rgbToHex(compBgRgb)
+          }
+        ];
+      }
+    };
+
+    /**
+     * APPLICATION STATE & UNDO/REDO COMMAND STACK
+     */
+    const state = {
+      activeView: 'workbench', // 'workbench' | 'pancake'
+      activeTarget: 'fg',      // 'fg' | 'bg'
+      mode: 'hsl',             // 'hsl' | 'rgb'
+      isColorBlindMode: false,
+      selectedCvdType: 'protanopia',
+      fg: { r: 248, g: 250, b: 252 },
+      bg: { r: 29, g: 78, b: 216 },
+      history: [],
+      future: [],
+      sampledSwatches: []
+    };
+
+    function pushHistory() {
+      const snapshot = JSON.stringify({ fg: state.fg, bg: state.bg });
+      if (state.history[state.history.length - 1] !== snapshot) {
+        state.history.push(snapshot);
+        if (state.history.length > 30) state.history.shift();
+        state.future = [];
+      }
+      updateHistoryButtons();
+    }
+
+    function undo() {
+      if (state.history.length <= 1) return;
+      const current = state.history.pop();
+      state.future.push(current);
+      const prev = JSON.parse(state.history[state.history.length - 1]);
+      state.fg = prev.fg;
+      state.bg = prev.bg;
+      render();
+      updateHistoryButtons();
+    }
+
+    function redo() {
+      if (state.future.length === 0) return;
+      const next = state.future.pop();
+      state.history.push(next);
+      const parsed = JSON.parse(next);
+      state.fg = parsed.fg;
+      state.bg = parsed.bg;
+      render();
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('btnUndo').disabled = state.history.length <= 1;
+      document.getElementById('btnRedo').disabled = state.future.length === 0;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function copyText(text, label) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${label} to clipboard`);
+      } catch (err) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * WORD-TO-COLOR POPUP HANDLER
+     */
+    function initWordGenerator() {
+      const input = document.getElementById('inputWordPrompt');
+      const generateBtn = document.getElementById('btnGenerateWordColors');
+      const modal = document.getElementById('generatedPopupModal');
+      const titleEl = document.getElementById('popupTrayTitle');
+      const grid = document.getElementById('generatedOptionsGrid');
+      const closeBtn = document.getElementById('btnClosePopupTray');
+
+      function closeModal() {
+        modal.classList.remove('open');
+      }
+
+      function applyComboColors(combo) {
+        const fgRgb = ColorEngine.hexToRgb(combo.fg);
+        const bgRgb = ColorEngine.hexToRgb(combo.bg);
+        if (!fgRgb || !bgRgb) return;
+
+        // 1. Update Active Target & Live UI Hierarchy (Text/Foreground & Surface/Background)
+        state.fg = fgRgb;
+        state.bg = bgRgb;
+        pushHistory();
+        render();
+
+        // 2. Update Oval Pancake Studio (Batter, Syrup & Label Text)
+        pancakeState.batter = combo.bg;
+        pancakeState.syrup = combo.fg;
+        pancakeState.text = combo.bg;
+        renderPancakeStudio();
+      }
+
+      function openGeneratedPopup(rawWord) {
+        const clean = (rawWord || '').trim() || 'flamingo pink';
+        input.value = clean;
+        const combos = WordColorGenerator.generateForWord(clean);
+
+        // Immediately apply the #1 generated palette to Active Target, UI Hierarchy, and Pancake
+        if (combos.length > 0) {
+          applyComboColors(combos[0]);
+        }
+
+        titleEl.textContent = `✨ Color Combinations for "${clean}"`;
+        grid.innerHTML = '';
+
+        combos.forEach((combo, idx) => {
+          const fgRgb = ColorEngine.hexToRgb(combo.fg);
+          const bgRgb = ColorEngine.hexToRgb(combo.bg);
+          const ratio = ColorEngine.getContrastRatio(fgRgb, bgRgb).toFixed(2);
+
+          const card = document.createElement('div');
+          card.className = 'gen-combo-card';
+          if (idx === 0) {
+            card.style.borderColor = 'var(--accent)';
+          }
+          card.innerHTML = `
+            <div class="gen-combo-preview" style="background:${combo.bg}; color:${combo.fg};">
+              <span>${combo.label}</span>
+              <span>${ratio}:1 AA</span>
+            </div>
+            <div class="gen-combo-meta">
+              <span>Target 1: ${combo.fg}</span>
+              <span>Target 2: ${combo.bg}</span>
+            </div>
+            <div class="gen-combo-btns">
+              <button type="button" class="primary btn-apply-both">✨ Apply to Both (UI & Pancake)</button>
+              <button type="button" class="btn-apply-ui">View in UI Workbench</button>
+              <button type="button" class="btn-apply-pancake">🥞 View in Pancake Studio</button>
+            </div>
+          `;
+
+          card.querySelector('.btn-apply-both').addEventListener('click', () => {
+            applyComboColors(combo);
+            closeModal();
+            showToast(`Applied "${combo.label}" to UI Hierarchy & Pancake!`);
+          });
+
+          card.querySelector('.btn-apply-ui').addEventListener('click', () => {
+            applyComboColors(combo);
+            document.getElementById('viewWorkbenchBtn').click();
+            closeModal();
+            showToast(`Applied "${combo.label}" to UI Hierarchy!`);
+          });
+
+          card.querySelector('.btn-apply-pancake').addEventListener('click', () => {
+            applyComboColors(combo);
+            document.getElementById('viewPancakeBtn').click();
+            closeModal();
+            showToast(`Applied "${combo.label}" to Pancake Studio!`);
+          });
+
+          grid.appendChild(card);
+        });
+
+        modal.classList.add('open');
+        showToast(`Applied "${combos[0].label}" to UI Hierarchy & Pancake!`);
+      }
+
+      generateBtn.addEventListener('click', () => {
+        openGeneratedPopup(input.value);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          openGeneratedPopup(input.value);
+        }
+      });
+
+      document.querySelectorAll('.word-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const w = chip.getAttribute('data-word');
+          openGeneratedPopup(w);
+        });
+      });
+
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    }
+
+    /**
+     * EYEDROPPER API & FALLBACK HANDLER
+     */
+    function initEyeDropper() {
+      const btn = document.getElementById('btnEyeDropper');
+      const badge = document.getElementById('apiSupportBadge');
+      const desc = document.getElementById('eyeDropperDesc');
+      const fallbackInput = document.getElementById('fallbackColorInput');
+
+      const isSupported = 'EyeDropper' in window;
+
+      if (isSupported) {
+        badge.textContent = 'EyeDropper API: Ready';
+        badge.style.color = '#4ade80';
+      } else {
+        badge.textContent = 'EyeDropper API: Fallback Mode';
+        badge.style.color = '#f59e0b';
+        desc.textContent = 'Native EyeDropper unavailable in this browser/frame; use OS Color Picker or button.';
+      }
+
+      btn.addEventListener('click', async () => {
+        if (!('EyeDropper' in window)) {
+          fallbackInput.click();
+          return;
+        }
+        try {
+          const eyeDropper = new EyeDropper();
+          const result = await eyeDropper.open();
+          applySampledHex(result.sRGBHex);
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            showToast('EyeDropper blocked by frame policy — opening OS picker');
+            fallbackInput.click();
+          }
+        }
+      });
+
+      fallbackInput.addEventListener('input', (e) => {
+        applySampledHex(e.target.value);
+      });
+    }
+
+    function applySampledHex(hex) {
+      const rgb = ColorEngine.hexToRgb(hex);
+      if (!rgb) return;
+      state[state.activeTarget] = rgb;
+      pushHistory();
+      addSampledSwatch(ColorEngine.rgbToHex(rgb));
+      render();
+      showToast(`Sampled ${ColorEngine.rgbToHex(rgb)} into ${state.activeTarget.toUpperCase()}`);
+    }
+
+    function addSampledSwatch(hex) {
+      if (!state.sampledSwatches.includes(hex)) {
+        state.sampledSwatches.unshift(hex);
+        if (state.sampledSwatches.length > 10) state.sampledSwatches.pop();
+      }
+      const container = document.getElementById('sampledHistoryContainer');
+      const list = document.getElementById('sampledSwatches');
+      container.style.display = 'flex';
+      list.innerHTML = '';
+
+      state.sampledSwatches.forEach((swatchHex) => {
+        const chip = document.createElement('button');
+        chip.className = 'sampled-chip';
+        chip.style.backgroundColor = swatchHex;
+        chip.title = `Apply ${swatchHex} to active target`;
+        chip.setAttribute('aria-label', `Apply sampled color ${swatchHex}`);
+        chip.addEventListener('click', () => {
+          const rgb = ColorEngine.hexToRgb(swatchHex);
+          if (rgb) {
+            state[state.activeTarget] = rgb;
+            pushHistory();
+            render();
+          }
+        });
+        list.appendChild(chip);
+      });
+    }
+
+    /**
+     * MAKE ACCESSIBLE HELPER (Works across both UI Workbench and Pancake Studio)
+     */
+    function makeCurrentPairAccessible(targetRatio = 4.5, silent = false) {
+      const currentRatio = ColorEngine.getContrastRatio(state.fg, state.bg);
+
+      if (currentRatio >= targetRatio) {
+        if (!silent && targetRatio < 7.0 && currentRatio < 7.0) {
+          return makeCurrentPairAccessible(7.0, false);
+        }
+        if (!silent) {
+          showToast(`Already at high accessibility (${currentRatio.toFixed(2)}:1 AAA)!`);
+        }
+        return false;
+      }
+
+      let newFg = ColorEngine.findAccessibleShade(state.fg, state.bg, targetRatio);
+      let newBg = state.bg;
+      if (ColorEngine.getContrastRatio(newFg, newBg) < targetRatio) {
+        newBg = ColorEngine.findAccessibleShade(state.bg, newFg, targetRatio);
+      }
+      state.fg = newFg;
+      state.bg = newBg;
+      pushHistory();
+      render();
+      if (!silent) {
+        showToast(`Adjusted contrast to ${ColorEngine.getContrastRatio(state.fg, state.bg).toFixed(2)}:1!`);
+      }
+      return true;
+    }
+
+    function makePancakeAccessible(targetRatio = 4.5, silent = false) {
+      const batterRgb = ColorEngine.hexToRgb(pancakeState.batter);
+      const syrupRgb = ColorEngine.hexToRgb(pancakeState.syrup);
+      const currentRatio = ColorEngine.getContrastRatio(batterRgb, syrupRgb);
+
+      if (currentRatio >= targetRatio) {
+        if (!silent && targetRatio < 7.0 && currentRatio < 7.0) {
+          return makePancakeAccessible(7.0, false);
+        }
+        if (!silent) {
+          showToast(`Pancake contrast is already high (${currentRatio.toFixed(2)}:1 AAA)!`);
+        }
+        return false;
+      }
+
+      let fixedSyrup = ColorEngine.findAccessibleShade(syrupRgb, batterRgb, targetRatio);
+      let fixedBatter = batterRgb;
+      if (ColorEngine.getContrastRatio(fixedBatter, fixedSyrup) < targetRatio) {
+        fixedBatter = ColorEngine.findAccessibleShade(batterRgb, fixedSyrup, targetRatio);
+      }
+
+      pancakeState.batter = ColorEngine.rgbToHex(fixedBatter);
+      pancakeState.syrup = ColorEngine.rgbToHex(fixedSyrup);
+      renderPancakeStudio();
+      if (!silent) {
+        const finalRatio = ColorEngine.getContrastRatio(fixedBatter, fixedSyrup).toFixed(2);
+        showToast(`Balanced pancake contrast to ${finalRatio}:1!`);
+      }
+      return true;
+    }
+
+    /**
+     * UI RENDERING & SLIDER SYNC
+     */
+    function render() {
+      const fgHex = ColorEngine.rgbToHex(state.fg);
+      const bgHex = ColorEngine.rgbToHex(state.bg);
+      const activeRgb = state[state.activeTarget];
+      const activeHsl = ColorEngine.rgbToHsl(activeRgb);
+      const activeHex = ColorEngine.rgbToHex(activeRgb);
+
+      // Update CSS Variables for instant GPU repaint
+      document.documentElement.style.setProperty('--preview-fg', fgHex);
+      document.documentElement.style.setProperty('--preview-bg', bgHex);
+
+      // Update Separate Vision Mode Toggle & Plain-English Explanation
+      const activeCvdKey = state.isColorBlindMode ? state.selectedCvdType : 'none';
+      const previewStage = document.getElementById('previewStage');
+      const cvdInfo = ColorEngine.cvdMatrices[activeCvdKey] || ColorEngine.cvdMatrices.none;
+
+      document.getElementById('btnVisionNormal').classList.toggle('active', !state.isColorBlindMode);
+      document.getElementById('btnVisionColorBlind').classList.toggle('active', state.isColorBlindMode);
+      document.getElementById('cvdSelectWrap').style.display = state.isColorBlindMode ? 'flex' : 'none';
+
+      previewStage.style.filter = activeCvdKey === 'none' ? 'none' : `url(#cvd-${activeCvdKey})`;
+      document.getElementById('cvdTitle').textContent = cvdInfo.title;
+      document.getElementById('cvdDescription').textContent = cvdInfo.label;
+
+      const simFgRgb = ColorEngine.simulateCvd(state.fg, activeCvdKey);
+      const simBgRgb = ColorEngine.simulateCvd(state.bg, activeCvdKey);
+      const simRatio = ColorEngine.getContrastRatio(simFgRgb, simBgRgb).toFixed(2);
+      document.getElementById('cvdSimulatedPair').textContent =
+        activeCvdKey === 'none'
+          ? ''
+          : `Simulated: ${ColorEngine.rgbToHex(simFgRgb)} on ${ColorEngine.rgbToHex(simBgRgb)} (${simRatio}:1)`;
+
+      // Update Target Cards
+      document.getElementById('dotFg').style.backgroundColor = fgHex;
+      document.getElementById('labelFgHex').textContent = fgHex;
+      document.getElementById('dotBg').style.backgroundColor = bgHex;
+      document.getElementById('labelBgHex').textContent = bgHex;
+
+      const cardFg = document.getElementById('selectFg');
+      const cardBg = document.getElementById('selectBg');
+      cardFg.classList.toggle('selected', state.activeTarget === 'fg');
+      cardBg.classList.toggle('selected', state.activeTarget === 'bg');
+      cardFg.setAttribute('aria-pressed', state.activeTarget === 'fg');
+      cardBg.setAttribute('aria-pressed', state.activeTarget === 'bg');
+
+      // Sync HSL Sliders & Dynamic Track Gradients
+      const sliderH = document.getElementById('sliderH');
+      const sliderS = document.getElementById('sliderS');
+      const sliderL = document.getElementById('sliderL');
+
+      sliderH.value = activeHsl.h;
+      sliderS.value = activeHsl.s;
+      sliderL.value = activeHsl.l;
+
+      document.getElementById('valH').textContent = `${activeHsl.h}°`;
+      document.getElementById('valS').textContent = `${activeHsl.s}%`;
+      document.getElementById('valL').textContent = `${activeHsl.l}%`;
+
+      sliderH.style.background = 'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)';
+      sliderS.style.background = `linear-gradient(to right, hsl(${activeHsl.h}, 0%, ${activeHsl.l}%), hsl(${activeHsl.h}, 100%, ${activeHsl.l}%))`;
+      sliderL.style.background = `linear-gradient(to right, #000000 0%, hsl(${activeHsl.h}, ${activeHsl.s}%, 50%) 50%, #ffffff 100%)`;
+
+      // Sync RGB Sliders & Dynamic Track Gradients
+      const sliderR = document.getElementById('sliderR');
+      const sliderG = document.getElementById('sliderG');
+      const sliderB = document.getElementById('sliderB');
+
+      sliderR.value = activeRgb.r;
+      sliderG.value = activeRgb.g;
+      sliderB.value = activeRgb.b;
+
+      document.getElementById('valR').textContent = activeRgb.r;
+      document.getElementById('valG').textContent = activeRgb.g;
+      document.getElementById('valB').textContent = activeRgb.b;
+
+      sliderR.style.background = `linear-gradient(to right, rgb(0,${activeRgb.g},${activeRgb.b}), rgb(255,${activeRgb.g},${activeRgb.b}))`;
+      sliderG.style.background = `linear-gradient(to right, rgb(${activeRgb.r},0,${activeRgb.b}), rgb(${activeRgb.r},255,${activeRgb.b}))`;
+      sliderB.style.background = `linear-gradient(to right, rgb(${activeRgb.r},${activeRgb.g},0), rgb(${activeRgb.r},${activeRgb.g},255))`;
+
+      // Sync Hex Input & Fallback Picker
+      const inputHex = document.getElementById('inputHex');
+      if (document.activeElement !== inputHex) {
+        inputHex.value = activeHex;
+      }
+      document.getElementById('fallbackColorInput').value = activeHex;
+
+      // Calculate WCAG Metrics
+      const lumFg = ColorEngine.getLuminance(state.fg);
+      const lumBg = ColorEngine.getLuminance(state.bg);
+      const ratio = ColorEngine.getContrastRatio(state.fg, state.bg);
+      const ratioFormatted = ratio.toFixed(2);
+
+      document.getElementById('ratioDisplay').textContent = `${ratioFormatted} : 1`;
+
+      const updateBadge = (id, pass) => {
+        const el = document.getElementById(id);
+        el.textContent = pass ? 'PASS' : 'FAIL';
+        el.className = `status-pill ${pass ? 'status-pass' : 'status-fail'}`;
+      };
+
+      updateBadge('badgeAaNormal', ratio >= 4.5);
+      updateBadge('badgeAaaNormal', ratio >= 7.0);
+      updateBadge('badgeAaLarge', ratio >= 3.0);
+
+      document.getElementById('liveRegion').textContent =
+        ratio >= 4.5 ? 'WCAG AA Compliant' : 'Below 4.5:1 AA Threshold';
+
+      document.getElementById('accessibleHintText').textContent =
+        ratio >= 4.5
+          ? `Current pair passes WCAG AA (${ratioFormatted}:1). Want even stronger contrast?`
+          : `Contrast is low (${ratioFormatted}:1). Click to make this pair accessible:`;
+
+      // Math Readout
+      document.getElementById('mathReadout').innerHTML = `
+        <div>L_fg (Relative Luminance): ${lumFg.toFixed(4)}</div>
+        <div>L_bg (Relative Luminance): ${lumBg.toFixed(4)}</div>
+        <div>Formula: (${Math.max(lumFg, lumBg).toFixed(4)} + 0.05) / (${Math.min(lumFg, lumBg).toFixed(4)} + 0.05) = <strong>${ratioFormatted}</strong></div>
+      `;
+
+      // Generated Tokens
+      const fgHsl = ColorEngine.rgbToHsl(state.fg);
+      const bgHsl = ColorEngine.rgbToHsl(state.bg);
+      document.getElementById('tokenOutput').textContent =
+`:root {
+  --color-fg: ${fgHex}; /* hsl(${fgHsl.h}, ${fgHsl.s}%, ${fgHsl.l}%) */
+  --color-bg: ${bgHex}; /* hsl(${bgHsl.h}, ${bgHsl.s}%, ${bgHsl.l}%) */
+  /* WCAG 2.1 Contrast: ${ratioFormatted}:1 (${ratio >= 4.5 ? 'AA Pass' : 'AA Fail'}) */
+}`;
+    }
+
+    /**
+     * INTERACTIVE PANCAKE STUDIO ENGINE
+     */
+    const pancakeState = {
+      batter: '#F59E0B',
+      syrup: '#5C1D0C',
+      text: '#FFFBEB',
+      toppings: new Set(['butter', 'blueberries'])
+    };
+
+    const pancakePresets = [
+      {
+        name: 'Classic Maple',
+        desc: 'Golden Batter + Dark Syrup',
+        batter: '#F59E0B',
+        syrup: '#5C1D0C',
+        text: '#FFFBEB',
+        toppings: ['butter', 'blueberries']
+      },
+      {
+        name: 'Red Velvet',
+        desc: 'Cocoa Crimson + Cream Glaze',
+        batter: '#991B1B',
+        syrup: '#FEF2F2',
+        text: '#7F1D1D',
+        toppings: ['whipped', 'strawberries']
+      },
+      {
+        name: 'Matcha Green',
+        desc: 'Toasted Matcha + White Icing',
+        batter: '#166534',
+        syrup: '#F0FDF4',
+        text: '#14532D',
+        toppings: ['strawberries', 'whipped']
+      },
+      {
+        name: 'Blueberry Midnight',
+        desc: 'Berry Batter + Lemon Glaze',
+        batter: '#1E3A8A',
+        syrup: '#FEF9C3',
+        text: '#1E3A8A',
+        toppings: ['blueberries', 'butter']
+      },
+      {
+        name: 'Chocolate Chip',
+        desc: 'Buttermilk + Dark Fudge',
+        batter: '#FDE68A',
+        syrup: '#3E1C0C',
+        text: '#FEF3C7',
+        toppings: ['chocochips', 'bananas']
+      },
+      {
+        name: 'Purple Whipcream',
+        desc: 'Purple Yam + Coconut Cream',
+        batter: '#581C87',
+        syrup: '#FAF5FF',
+        text: '#4C1D95',
+        toppings: ['whipped', 'blueberries']
+      }
+    ];
+
+    function darkenHex(hex, amount = 0.35) {
+      const rgb = ColorEngine.hexToRgb(hex) || { r: 200, g: 130, b: 20 };
+      return ColorEngine.rgbToHex({
+        r: rgb.r * (1 - amount),
+        g: rgb.g * (1 - amount),
+        b: rgb.b * (1 - amount)
+      });
+    }
+
+    function renderPancakeStudio() {
+      const { batter, syrup, text, toppings } = pancakeState;
+
+      // Sync color inputs & hex labels
+      document.getElementById('pickerBatter').value = batter;
+      document.getElementById('pickerSyrup').value = syrup;
+      document.getElementById('pickerPancakeText').value = text;
+      document.getElementById('hexBatterLabel').textContent = batter;
+      document.getElementById('hexSyrupLabel').textContent = syrup;
+      document.getElementById('hexLabelText').textContent = text;
+
+      // Update Oval Pancake SVG Colors & Toasted Rim Shading
+      document.getElementById('svgPancakeBody').setAttribute('fill', batter);
+      document.getElementById('svgPancakeRim').setAttribute('fill', darkenHex(batter, 0.32));
+      document.getElementById('svgPancakeBottomTop').setAttribute('fill', darkenHex(batter, 0.14));
+      document.getElementById('svgPancakeBottomRim').setAttribute('fill', darkenHex(batter, 0.42));
+      document.getElementById('svgSyrupLayer').setAttribute('fill', syrup);
+
+      // Update Topping Buttons
+      document.querySelectorAll('#toppingsGrid .topping-btn').forEach((btn) => {
+        const key = btn.getAttribute('data-topping');
+        btn.classList.toggle('active', toppings.has(key));
+      });
+
+      // Render Toppings SVG Elements
+      const group = document.getElementById('svgToppingsGroup');
+      group.innerHTML = '';
+
+      if (toppings.has('bananas')) {
+        const coords = [[148, 134], [308, 136], [176, 162], [282, 160]];
+        coords.forEach(([cx, cy]) => {
+          group.innerHTML += `
+            <ellipse cx="${cx}" cy="${cy}" rx="15" ry="7" fill="#fef08a" stroke="#eab308" stroke-width="1.5" />
+            <circle cx="${cx}" cy="${cy}" r="1.5" fill="#ca8a04" />
+          `;
+        });
+      }
+
+      if (toppings.has('strawberries')) {
+        const berries = [[165, 132], [292, 134], [210, 168], [262, 166]];
+        berries.forEach(([cx, cy]) => {
+          group.innerHTML += `
+            <ellipse cx="${cx}" cy="${cy}" rx="11" ry="8" fill="#ef4444" stroke="#991b1b" stroke-width="1.2" />
+            <path d="M${cx - 5},${cy - 6} L${cx},${cy - 2} L${cx + 5},${cy - 6}" fill="#22c55e" />
+          `;
+        });
+      }
+
+      if (toppings.has('blueberries')) {
+        const blues = [[142, 146], [186, 126], [274, 126], [316, 146], [190, 168], [270, 168]];
+        blues.forEach(([cx, cy]) => {
+          group.innerHTML += `
+            <circle cx="${cx}" cy="${cy}" r="6.5" fill="#1d4ed8" stroke="#172554" stroke-width="1.2" />
+            <circle cx="${cx - 2}" cy="${cy - 2}" r="1.8" fill="#93c5fd" />
+          `;
+        });
+      }
+
+      if (toppings.has('chocochips')) {
+        const chips = [[155, 152], [202, 132], [258, 132], [302, 152], [230, 172], [174, 142]];
+        chips.forEach(([cx, cy]) => {
+          group.innerHTML += `
+            <polygon points="${cx},${cy - 6} ${cx - 5},${cy + 4} ${cx + 5},${cy + 4}" fill="#27130a" />
+          `;
+        });
+      }
+
+      if (toppings.has('whipped')) {
+        group.innerHTML += `
+          <ellipse cx="230" cy="122" rx="28" ry="11" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+          <ellipse cx="230" cy="115" rx="20" ry="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+          <ellipse cx="230" cy="109" rx="11" ry="5" fill="#ffffff" />
+        `;
+      }
+
+      if (toppings.has('butter')) {
+        const yOffset = toppings.has('whipped') ? -14 : 0;
+        group.innerHTML += `
+          <g transform="translate(212, ${114 + yOffset}) rotate(-4)">
+            <rect x="0" y="4" width="36" height="14" rx="3" fill="#eab308" />
+            <rect x="0" y="0" width="36" height="12" rx="3" fill="#fef08a" stroke="#facc15" stroke-width="1" />
+          </g>
+        `;
+      }
+
+      // Compute Accessibility Ratio between Syrup/Drizzle & Batter (and Text on Syrup)
+      const batterRgb = ColorEngine.hexToRgb(batter);
+      const syrupRgb = ColorEngine.hexToRgb(syrup);
+      const textRgb = ColorEngine.hexToRgb(text);
+
+      const batterSyrupRatio = ColorEngine.getContrastRatio(batterRgb, syrupRgb);
+      const textSyrupRatio = ColorEngine.getContrastRatio(textRgb, syrupRgb);
+      const ratioStr = batterSyrupRatio.toFixed(2);
+      const passesAa = batterSyrupRatio >= 4.5;
+
+      document.getElementById('pancakeRatioDisplay').textContent = `${ratioStr} : 1`;
+      document.getElementById('pancakeStatusTitle').textContent = passesAa ? 'Accessible' : 'Low Contrast';
+      const badgeEl = document.getElementById('pancakeBadgeAa');
+      badgeEl.textContent = passesAa ? 'PASS' : 'FAIL';
+      badgeEl.className = `status-pill ${passesAa ? 'status-pass' : 'status-fail'}`;
+
+      const badgeText = document.getElementById('svgPancakeBadgeText');
+      badgeText.setAttribute('fill', textSyrupRatio >= 3.0 ? text : (ColorEngine.getLuminance(syrupRgb) > 0.4 ? '#0f172a' : '#ffffff'));
+      badgeText.textContent = `${passesAa ? 'AA PASS' : 'LOW CONTRAST'} • ${ratioStr}:1`;
+    }
+
+    function flipPancakeColors() {
+      const wrap = document.getElementById('pancakeSvgWrap');
+      wrap.classList.add('flipping');
+      setTimeout(() => {
+        const oldBatter = pancakeState.batter;
+        pancakeState.batter = pancakeState.syrup;
+        pancakeState.syrup = oldBatter;
+
+        const autoFix = document.getElementById('chkAutoCorrectFlip').checked;
+        let corrected = false;
+        if (autoFix) {
+          corrected = makePancakeAccessible(4.5, true);
+        }
+
+        renderPancakeStudio();
+        wrap.classList.remove('flipping');
+        showToast(
+          corrected
+            ? 'Flipped pancake & self-corrected contrast for accessibility!'
+            : 'Flipped pancake batter & syrup colors!'
+        );
+      }, 230);
+    }
+
+    function initPancakeStudio() {
+      const presetsGrid = document.getElementById('pancakePresetsGrid');
+      pancakePresets.forEach((preset) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-card';
+        btn.innerHTML = `
+          <div class="preset-dots">
+            <span style="background:${preset.batter};"></span>
+            <span style="background:${preset.syrup};"></span>
+          </div>
+          <div class="preset-label">
+            <strong>${preset.name}</strong>
+            <small>${preset.desc}</small>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          pancakeState.batter = preset.batter;
+          pancakeState.syrup = preset.syrup;
+          pancakeState.text = preset.text;
+          pancakeState.toppings = new Set(preset.toppings);
+          renderPancakeStudio();
+          showToast(`Loaded ${preset.name} pancake!`);
+        });
+        presetsGrid.appendChild(btn);
+      });
+
+      document.getElementById('pickerBatter').addEventListener('input', (e) => {
+        pancakeState.batter = e.target.value.toUpperCase();
+        renderPancakeStudio();
+      });
+      document.getElementById('pickerSyrup').addEventListener('input', (e) => {
+        pancakeState.syrup = e.target.value.toUpperCase();
+        renderPancakeStudio();
+      });
+      document.getElementById('pickerPancakeText').addEventListener('input', (e) => {
+        pancakeState.text = e.target.value.toUpperCase();
+        renderPancakeStudio();
+      });
+
+      document.querySelectorAll('#toppingsGrid .topping-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-topping');
+          if (pancakeState.toppings.has(key)) {
+            pancakeState.toppings.delete(key);
+          } else {
+            pancakeState.toppings.add(key);
+          }
+          renderPancakeStudio();
+        });
+      });
+
+      document.getElementById('btnClearToppings').addEventListener('click', () => {
+        pancakeState.toppings.clear();
+        renderPancakeStudio();
+      });
+
+      document.getElementById('btnFlipPancake').addEventListener('click', flipPancakeColors);
+
+      document.getElementById('btnRandomPancake').addEventListener('click', () => {
+        const randomHue = Math.floor(Math.random() * 360);
+        const isLightBatter = Math.random() > 0.45;
+        const batterRgb = ColorEngine.hslToRgb({
+          h: randomHue,
+          s: 65,
+          l: isLightBatter ? 78 : 26
+        });
+        const syrupHue = (randomHue + 150) % 360;
+        const rawSyrupRgb = ColorEngine.hslToRgb({
+          h: syrupHue,
+          s: 70,
+          l: isLightBatter ? 20 : 88
+        });
+        const accessibleSyrup = ColorEngine.findAccessibleShade(rawSyrupRgb, batterRgb, 4.5);
+
+        pancakeState.batter = ColorEngine.rgbToHex(batterRgb);
+        pancakeState.syrup = ColorEngine.rgbToHex(accessibleSyrup);
+
+        const allToppings = ['butter', 'blueberries', 'strawberries', 'chocochips', 'whipped', 'bananas'];
+        pancakeState.toppings.clear();
+        allToppings.forEach((t) => {
+          if (Math.random() > 0.5) pancakeState.toppings.add(t);
+        });
+        renderPancakeStudio();
+        showToast('Cooked a random accessible pancake combo!');
+      });
+
+      document.getElementById('btnPancakeAutoFix').addEventListener('click', () => {
+        makePancakeAccessible(4.5, false);
+      });
+
+      document.getElementById('btnSendToWorkbench').addEventListener('click', () => {
+        const batterRgb = ColorEngine.hexToRgb(pancakeState.batter);
+        const syrupRgb = ColorEngine.hexToRgb(pancakeState.syrup);
+        if (batterRgb && syrupRgb) {
+          state.bg = batterRgb;
+          state.fg = syrupRgb;
+          pushHistory();
+          render();
+          document.getElementById('viewWorkbenchBtn').click();
+          showToast('Applied pancake colors to UI Workbench!');
+        }
+      });
+
+      // Top View Switcher
+      const viewWorkbenchBtn = document.getElementById('viewWorkbenchBtn');
+      const viewPancakeBtn = document.getElementById('viewPancakeBtn');
+      const workbenchView = document.getElementById('workbenchView');
+      const pancakeView = document.getElementById('pancakeView');
+
+      viewWorkbenchBtn.addEventListener('click', () => {
+        state.activeView = 'workbench';
+        viewWorkbenchBtn.classList.add('active');
+        viewPancakeBtn.classList.remove('active');
+        workbenchView.style.display = 'grid';
+        pancakeView.style.display = 'none';
+      });
+
+      viewPancakeBtn.addEventListener('click', () => {
+        state.activeView = 'pancake';
+        viewPancakeBtn.classList.add('active');
+        viewWorkbenchBtn.classList.remove('active');
+        workbenchView.style.display = 'none';
+        pancakeView.style.display = 'grid';
+        renderPancakeStudio();
+      });
+
+      renderPancakeStudio();
+    }
+
+    /**
+     * EVENT WIRING
+     */
+    function bindEvents() {
+      // Target selection
+      const setTarget = (target) => {
+        state.activeTarget = target;
+        render();
+      };
+      document.getElementById('selectFg').addEventListener('click', () => setTarget('fg'));
+      document.getElementById('selectBg').addEventListener('click', () => setTarget('bg'));
+
+      // Separate Normal Vision vs Color Blind Toggle + Type Dropdown
+      document.getElementById('btnVisionNormal').addEventListener('click', () => {
+        state.isColorBlindMode = false;
+        render();
+      });
+
+      document.getElementById('btnVisionColorBlind').addEventListener('click', () => {
+        state.isColorBlindMode = true;
+        render();
+      });
+
+      document.getElementById('cvdTypeSelect').addEventListener('change', (e) => {
+        state.selectedCvdType = e.target.value;
+        state.isColorBlindMode = true;
+        render();
+      });
+
+      // Mode switching
+      const tabHsl = document.getElementById('tabHsl');
+      const tabRgb = document.getElementById('tabRgb');
+      tabHsl.addEventListener('click', () => {
+        state.mode = 'hsl';
+        tabHsl.classList.add('active');
+        tabRgb.classList.remove('active');
+        document.getElementById('hslControls').style.display = 'flex';
+        document.getElementById('rgbControls').style.display = 'none';
+      });
+      tabRgb.addEventListener('click', () => {
+        state.mode = 'rgb';
+        tabRgb.classList.add('active');
+        tabHsl.classList.remove('active');
+        document.getElementById('rgbControls').style.display = 'flex';
+        document.getElementById('hslControls').style.display = 'none';
+      });
+
+      // HSL Sliders
+      const onHslInput = () => {
+        const h = parseInt(document.getElementById('sliderH').value, 10);
+        const s = parseInt(document.getElementById('sliderS').value, 10);
+        const l = parseInt(document.getElementById('sliderL').value, 10);
+        state[state.activeTarget] = ColorEngine.hslToRgb({ h, s, l });
+        render();
+      };
+      ['sliderH', 'sliderS', 'sliderL'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', onHslInput);
+        el.addEventListener('change', pushHistory);
+      });
+
+      // RGB Sliders
+      const onRgbInput = () => {
+        const r = parseInt(document.getElementById('sliderR').value, 10);
+        const g = parseInt(document.getElementById('sliderG').value, 10);
+        const b = parseInt(document.getElementById('sliderB').value, 10);
+        state[state.activeTarget] = { r, g, b };
+        render();
+      };
+      ['sliderR', 'sliderG', 'sliderB'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', onRgbInput);
+        el.addEventListener('change', pushHistory);
+      });
+
+      // Direct Hex input
+      document.getElementById('inputHex').addEventListener('input', (e) => {
+        const parsed = ColorEngine.hexToRgb(e.target.value);
+        if (parsed) {
+          state[state.activeTarget] = parsed;
+          pushHistory();
+          render();
+        }
+      });
+
+      // Flip / Swap Colors — Context-aware for both UI Workbench and Pancake Studio
+      document.getElementById('btnSwap').addEventListener('click', () => {
+        if (state.activeView === 'pancake') {
+          flipPancakeColors();
+          return;
+        }
+
+        const temp = state.fg;
+        state.fg = state.bg;
+        state.bg = temp;
+
+        const autoFix = document.getElementById('chkAutoCorrectFlip').checked;
+        let corrected = false;
+        if (autoFix && ColorEngine.getContrastRatio(state.fg, state.bg) < 4.5) {
+          corrected = makeCurrentPairAccessible(4.5, true);
+        }
+
+        pushHistory();
+        render();
+        if (corrected) {
+          showToast(`Flipped & self-corrected to ${ColorEngine.getContrastRatio(state.fg, state.bg).toFixed(2)}:1 AA!`);
+        } else {
+          showToast('Flipped foreground & background colors');
+        }
+      });
+
+      // Show Accessible Buttons — Context-aware for both UI Workbench and Pancake Studio
+      document.getElementById('btnAutoFix').addEventListener('click', () => {
+        if (state.activeView === 'pancake') {
+          makePancakeAccessible(4.5, false);
+        } else {
+          makeCurrentPairAccessible(4.5, false);
+        }
+      });
+      document.getElementById('btnPreviewAccessibleAa').addEventListener('click', () => makeCurrentPairAccessible(4.5, false));
+      document.getElementById('btnPreviewAccessibleAaa').addEventListener('click', () => makeCurrentPairAccessible(7.0, false));
+
+      // Copy Buttons
+      document.getElementById('btnCopyHex').addEventListener('click', () => {
+        copyText(ColorEngine.rgbToHex(state[state.activeTarget]), 'HEX');
+      });
+      document.getElementById('btnCopyTokens').addEventListener('click', () => {
+        copyText(document.getElementById('tokenOutput').textContent, 'CSS Tokens');
+      });
+
+      // Undo / Redo Buttons & Keyboard Shortcuts
+      document.getElementById('btnUndo').addEventListener('click', undo);
+      document.getElementById('btnRedo').addEventListener('click', redo);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('generatedPopupModal').classList.remove('open');
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          if (e.shiftKey) {
+            e.preventDefault();
+            redo();
+          } else {
+            e.preventDefault();
+            undo();
+          }
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        }
+      });
+    }
+
+    // Boot
+    initWordGenerator();
+    initEyeDropper();
+    bindEvents();
+    initPancakeStudio();
+    pushHistory();
+    render();
+  </script>
+</body>
+</html>
